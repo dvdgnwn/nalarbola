@@ -181,6 +181,75 @@
       border-color: rgba(244,242,237,0.08) !important;
     }
 
+    /* ---- Hamburger ---- */
+    .hamburger { display: block; width: 26px; height: 16px; position: relative; }
+    .hamburger span {
+      position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px;
+      background: var(--bone);
+      transition: transform 0.4s cubic-bezier(0.2,0.9,0.3,1), opacity 0.2s ease, top 0.35s ease, background-color 0.3s ease;
+    }
+    .hamburger span:nth-child(1) { top: 0; }
+    .hamburger span:nth-child(2) { top: 7px; }
+    .hamburger span:nth-child(3) { top: 14px; }
+    #menu-toggle:hover .hamburger span { background: var(--gold); }
+    #menu-toggle:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; border-radius: 4px; }
+    #menu-toggle[aria-expanded="true"] .hamburger span:nth-child(1) { top: 7px; transform: rotate(45deg); }
+    #menu-toggle[aria-expanded="true"] .hamburger span:nth-child(2) { opacity: 0; }
+    #menu-toggle[aria-expanded="true"] .hamburger span:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+
+    /* ---- Mobile menu panel ---- */
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(10,10,11,0.98);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6rem var(--space) 2.5rem;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.2,0.9,0.3,1), visibility 0.4s;
+    }
+    .mobile-menu.open { opacity: 1; visibility: visible; transform: none; }
+
+    .mobile-link {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      font-family: 'Saira Condensed', sans-serif;
+      font-weight: 800;
+      font-style: italic;
+      text-transform: uppercase;
+      font-size: clamp(2.4rem, 12vw, 3.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      color: var(--bone);
+      padding: 0.35rem 0;
+      opacity: 0;
+      transform: translateX(-14px);
+      transition: color 0.3s ease, opacity 0.5s ease, transform 0.5s cubic-bezier(0.2,0.9,0.3,1);
+    }
+    .mobile-menu.open .mobile-link { opacity: 1; transform: none; }
+    .mobile-menu.open .mobile-link:nth-child(1) { transition-delay: 0.08s; }
+    .mobile-menu.open .mobile-link:nth-child(2) { transition-delay: 0.14s; }
+    .mobile-menu.open .mobile-link:nth-child(3) { transition-delay: 0.20s; }
+    .mobile-menu.open .mobile-link:nth-child(4) { transition-delay: 0.26s; }
+    .mobile-link:hover, .mobile-link:focus-visible { color: var(--gold); outline: none; }
+    .mobile-idx {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem;
+      font-style: normal;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      opacity: 0.7;
+    }
+
+    body.menu-open { overflow: hidden; }
+
     /* ---- Cards / surfaces ---- */
     .card {
       background: linear-gradient(180deg, #16161A 0%, #101012 100%);
@@ -314,9 +383,34 @@
           <a href="#era" class="nav-link">Lintas Era</a>
         </div>
 
-        <a href="#langganan" class="btn btn-primary hidden sm:inline-flex">Mulai baca</a>
+        <a href="#langganan" class="btn btn-primary hidden md:inline-flex">Mulai baca</a>
+
+        <!-- Hamburger (mobile) -->
+        <button id="menu-toggle" class="md:hidden relative z-[60] p-2 -mr-2" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span class="hamburger" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
       </nav>
     </header>
+
+    <!-- ============ MOBILE MENU ============ -->
+    <div id="mobile-menu" class="mobile-menu md:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+      <nav class="flex flex-col gap-1">
+        <a href="#analisis" class="mobile-link"><span class="mobile-idx">01</span>Analisis</a>
+        <a href="#timnas"   class="mobile-link"><span class="mobile-idx">02</span>Timnas</a>
+        <a href="#fpl"      class="mobile-link"><span class="mobile-idx">03</span>FPL</a>
+        <a href="#era"      class="mobile-link"><span class="mobile-idx">04</span>Lintas Era</a>
+      </nav>
+      <div class="mt-10">
+        <a href="#langganan" class="btn btn-primary w-full justify-center">Mulai baca</a>
+        <div class="mt-8 flex items-center gap-5 data-label text-[0.62rem] text-muted">
+          <a href="#" class="hover:text-gold transition-colors">YouTube</a>
+          <a href="#" class="hover:text-gold transition-colors">Instagram</a>
+          <a href="#" class="hover:text-gold transition-colors">X</a>
+        </div>
+      </div>
+    </div>
 
     <!-- ============ HERO ============ -->
     <section id="top" class="relative min-h-screen flex items-center pt-28 pb-20">
@@ -815,6 +909,19 @@
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
     }, { threshold: 0.14 });
     document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    // Mobile menu
+    const toggle = document.getElementById('menu-toggle');
+    const menu = document.getElementById('mobile-menu');
+    const setMenu = (open) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+      menu.classList.toggle('open', open);
+      document.body.classList.toggle('menu-open', open);
+    };
+    toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
+    menu.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) setMenu(false); });
   </script>
 </body>
 </html>
