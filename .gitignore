@@ -1,0 +1,13 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Dependencies (none committed)
+node_modules/
+
+# Local screenshot / build artifacts
+temporary screenshots/
+
+# Claude Code local tooling config
+.claude/

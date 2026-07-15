@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NalarBola — Laga · Logika · Lintas Era</title>
+  <meta name="description" content="NalarBola membedah taktik, angka, dan sejarah sepak bola. Setiap laga punya logikanya sendiri." />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Sora:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Saira Condensed"', 'system-ui', 'sans-serif'],
+            body: ['Sora', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            ink: '#0A0A0B',
+            char: '#141416',
+            surface: '#1B1B1E',
+            gold: '#F6B70E',
+            goldbright: '#FFCB3D',
+            bone: '#F4F2ED',
+            muted: '#8C877B',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --gold: #F6B70E;
+      --gold-bright: #FFCB3D;
+      --ink: #0A0A0B;
+      --bone: #F4F2ED;
+      --space: clamp(1.25rem, 5vw, 2rem);
+    }
+
+    * { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink);
+      color: var(--bone);
+      font-family: 'Sora', system-ui, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ---- Layered atmosphere: gold radial glows + grain ---- */
+    .atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 50% at 78% 8%, rgba(246,183,14,0.16), transparent 60%),
+        radial-gradient(45% 45% at 12% 90%, rgba(246,183,14,0.07), transparent 60%),
+        radial-gradient(90% 70% at 50% -10%, rgba(255,203,61,0.05), transparent 55%);
+    }
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .wrap { position: relative; z-index: 2; }
+
+    /* ---- Display type ---- */
+    .display {
+      font-family: 'Saira Condensed', sans-serif;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: -0.01em;
+      line-height: 0.92;
+      text-transform: uppercase;
+    }
+    .eyebrow {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      color: var(--gold);
+    }
+    .stat-num {
+      font-family: 'Saira Condensed', sans-serif;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .data-label {
+      font-family: 'IBM Plex Mono', monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .gold-text { color: var(--gold); }
+    .gradient-gold {
+      background: linear-gradient(100deg, #FFE49A 0%, var(--gold-bright) 32%, var(--gold) 70%, #C88E05 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* ---- Buttons ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 500;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.95rem 1.6rem;
+      border-radius: 2px;
+      transition: transform 0.35s cubic-bezier(0.2,0.9,0.3,1), background-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+      will-change: transform;
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 3px;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: #0A0A0B;
+      box-shadow: 0 10px 30px -12px rgba(246,183,14,0.7), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-3px); background: var(--gold-bright); box-shadow: 0 18px 42px -14px rgba(246,183,14,0.85); }
+    .btn-primary:active { transform: translateY(-1px) scale(0.99); }
+    .btn-ghost {
+      border: 1px solid rgba(244,242,237,0.22);
+      color: var(--bone);
+      background: rgba(244,242,237,0.02);
+    }
+    .btn-ghost:hover { transform: translateY(-3px); border-color: var(--gold); color: var(--gold); }
+    .btn-ghost:active { transform: translateY(-1px) scale(0.99); }
+
+    /* ---- Nav ---- */
+    .nav-link {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bone);
+      opacity: 0.7;
+      position: relative;
+      transition: opacity 0.3s ease, color 0.3s ease;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -6px;
+      width: 100%; height: 1px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.35s cubic-bezier(0.2,0.9,0.3,1);
+    }
+    .nav-link:hover { opacity: 1; color: var(--gold); }
+    .nav-link:hover::after { transform: scaleX(1); }
+    .nav-link:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; border-radius: 2px; }
+
+    header.scrolled {
+      background: rgba(10,10,11,0.82);
+      backdrop-filter: blur(14px);
+      border-color: rgba(244,242,237,0.08) !important;
+    }
+
+    /* ---- Cards / surfaces ---- */
+    .card {
+      background: linear-gradient(180deg, #16161A 0%, #101012 100%);
+      border: 1px solid rgba(244,242,237,0.07);
+      border-radius: 4px;
+      transition: transform 0.4s cubic-bezier(0.2,0.9,0.3,1), border-color 0.4s ease, box-shadow 0.4s ease;
+      will-change: transform;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(246,183,14,0.4);
+      box-shadow: 0 26px 50px -30px rgba(246,183,14,0.5), 0 0 0 1px rgba(246,183,14,0.06);
+    }
+
+    .pillar-index {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+    }
+
+    .hairline { border-color: rgba(244,242,237,0.08); }
+
+    /* ---- Hero tactics / neural network SVG ---- */
+    .node { fill: var(--gold); }
+    .node-core { fill: var(--gold-bright); }
+    .lane {
+      stroke: var(--gold);
+      stroke-width: 1;
+      fill: none;
+      opacity: 0.28;
+    }
+    .lane-live {
+      stroke: var(--gold-bright);
+      stroke-width: 1.4;
+      fill: none;
+      stroke-dasharray: 6 220;
+      opacity: 0.9;
+      animation: pass 3.6s linear infinite;
+    }
+    .lane-live.d1 { animation-delay: 0.4s; }
+    .lane-live.d2 { animation-delay: 1.2s; }
+    .lane-live.d3 { animation-delay: 2.1s; }
+    .lane-live.d4 { animation-delay: 2.9s; }
+    @keyframes pass {
+      to { stroke-dashoffset: -226; }
+    }
+    .pulse { animation: pulse 3s ease-in-out infinite; transform-origin: center; }
+    .pulse.p2 { animation-delay: 0.8s; }
+    .pulse.p3 { animation-delay: 1.6s; }
+    .pulse.p4 { animation-delay: 2.2s; }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.5); }
+    }
+
+    /* ---- Marquee ---- */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 34s linear infinite;
+    }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+    .marquee-item {
+      font-family: 'Saira Condensed', sans-serif;
+      font-weight: 800;
+      font-style: italic;
+      text-transform: uppercase;
+      font-size: clamp(1.5rem, 3.4vw, 2.6rem);
+      letter-spacing: -0.01em;
+      padding: 0 1.6rem;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(244,242,237,0.28);
+      white-space: nowrap;
+    }
+    .marquee-item .fill { color: var(--gold); -webkit-text-stroke: 0; }
+
+    /* ---- Timeline ---- */
+    .era-track {
+      display: flex;
+      gap: 1.25rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 1rem;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(246,183,14,0.5) transparent;
+    }
+    .era-track::-webkit-scrollbar { height: 6px; }
+    .era-track::-webkit-scrollbar-thumb { background: rgba(246,183,14,0.4); border-radius: 99px; }
+    .era-card { scroll-snap-align: start; }
+
+    /* ---- Reveal on scroll ---- */
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2,0.9,0.3,1); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    input.field {
+      background: rgba(244,242,237,0.04);
+      border: 1px solid rgba(244,242,237,0.14);
+      color: var(--bone);
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+    input.field::placeholder { color: rgba(244,242,237,0.4); }
+    input.field:focus { outline: none; border-color: var(--gold); background: rgba(246,183,14,0.05); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+
+<body class="font-body">
+  <div class="atmosphere"></div>
+  <div class="grain"></div>
+
+  <div class="wrap">
+
+    <!-- ============ NAV ============ -->
+    <header id="site-header" class="fixed top-0 left-0 w-full z-50 border-b border-transparent transition-colors duration-500">
+      <nav class="max-w-7xl mx-auto flex items-center justify-between px-[var(--space)] py-4">
+        <a href="#top" class="flex items-center gap-3 group" aria-label="NalarBola beranda">
+          <img src="brand_assets/nalarbola_logo.png" alt="NalarBola" width="44" height="44"
+               class="h-11 w-11 rounded-full object-cover ring-1 ring-gold/40 transition-transform duration-500 group-hover:scale-105" />
+          <span class="display text-2xl leading-none">Nalar<span class="gold-text">Bola</span></span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-9">
+          <a href="#laga" class="nav-link">Analisis</a>
+          <a href="#era" class="nav-link">Lintas Era</a>
+          <a href="#pilihan" class="nav-link">Pilihan</a>
+          <a href="#langganan" class="nav-link">Langganan</a>
+        </div>
+
+        <a href="#langganan" class="btn btn-primary hidden sm:inline-flex">Mulai baca</a>
+      </nav>
+    </header>
+
+    <!-- ============ HERO ============ -->
+    <section id="top" class="relative min-h-screen flex items-center pt-28 pb-20">
+      <div class="max-w-7xl mx-auto w-full px-[var(--space)] grid lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-8 items-center">
+
+        <!-- Left: thesis -->
+        <div>
+          <div class="flex items-center gap-3 mb-7">
+            <span class="h-px w-8 bg-gold/70"></span>
+            <span class="eyebrow">Laga · Logika · Lintas Era</span>
+          </div>
+
+          <h1 class="display text-[clamp(3.1rem,9vw,7rem)] mb-7">
+            Sepak bola<br />
+            dibedah dengan<br />
+            <span class="gradient-gold">nalar,</span> bukan emosi.
+          </h1>
+
+          <p class="text-lg text-bone/70 max-w-xl mb-10 leading-relaxed">
+            Setiap laga punya logikanya sendiri. Kami baca taktik, angka, dan sejarah —
+            dari <span class="text-bone">Total Football</span> sampai gegenpressing hari ini —
+            biar kamu paham <span class="text-bone">kenapa</span>, bukan cuma <span class="text-bone">siapa yang menang</span>.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4">
+            <a href="#pilihan" class="btn btn-primary">
+              Baca analisis terbaru
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#langganan" class="btn btn-ghost">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v7.6l6-3.8z"/></svg>
+              Tonton bedah taktik
+            </a>
+          </div>
+        </div>
+
+        <!-- Right: signature — tactics board / passing-network -->
+        <div class="relative">
+          <div class="absolute -inset-6 rounded-full bg-gold/10 blur-3xl" aria-hidden="true"></div>
+          <div class="relative rounded-lg border border-bone/10 bg-char/60 backdrop-blur-sm p-5 sm:p-7 overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+              <span class="data-label text-[0.62rem] text-muted">Passing network · 4-3-3</span>
+              <span class="data-label text-[0.62rem] text-gold flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-gold animate-pulse"></span>Live
+              </span>
+            </div>
+
+            <svg viewBox="0 0 400 300" class="w-full h-auto" role="img" aria-label="Diagram jaringan umpan menyerupai jaringan saraf, melambangkan nalar bertemu taktik">
+              <!-- pitch hairlines -->
+              <g stroke="rgba(244,242,237,0.08)" stroke-width="1" fill="none">
+                <rect x="8" y="8" width="384" height="284" rx="4"/>
+                <line x1="200" y1="8" x2="200" y2="292"/>
+                <circle cx="200" cy="150" r="34"/>
+                <rect x="8" y="95" width="46" height="110"/>
+                <rect x="346" y="95" width="46" height="110"/>
+              </g>
+
+              <!-- passing lanes (static faint) -->
+              <g class="lane">
+                <path d="M60,150 L140,80"/><path d="M60,150 L140,220"/>
+                <path d="M140,80 L210,150"/><path d="M140,220 L210,150"/>
+                <path d="M210,150 L290,90"/><path d="M210,150 L300,150"/><path d="M210,150 L290,210"/>
+                <path d="M290,90 L350,150"/><path d="M290,210 L350,150"/>
+                <path d="M140,80 L210,150"/>
+              </g>
+              <!-- live passing pulses -->
+              <path class="lane-live d1" d="M60,150 L140,80"/>
+              <path class="lane-live d2" d="M140,80 L210,150"/>
+              <path class="lane-live d3" d="M210,150 L290,210"/>
+              <path class="lane-live d4" d="M290,90 L350,150"/>
+
+              <!-- nodes -->
+              <g>
+                <circle class="node pulse"    cx="60"  cy="150" r="5"/>
+                <circle class="node pulse p2" cx="140" cy="80"  r="5"/>
+                <circle class="node pulse p3" cx="140" cy="220" r="5"/>
+                <circle class="node-core pulse" cx="210" cy="150" r="7"/>
+                <circle class="node pulse p2" cx="290" cy="90"  r="5"/>
+                <circle class="node pulse p4" cx="300" cy="150" r="5"/>
+                <circle class="node pulse p3" cx="290" cy="210" r="5"/>
+                <circle class="node pulse"    cx="350" cy="150" r="5"/>
+              </g>
+            </svg>
+
+            <div class="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-bone/10">
+              <div>
+                <div class="stat-num text-2xl text-gold">2.31</div>
+                <div class="data-label text-[0.58rem] text-muted mt-0.5">xG · tim tuan rumah</div>
+              </div>
+              <div>
+                <div class="stat-num text-2xl text-bone">614</div>
+                <div class="data-label text-[0.58rem] text-muted mt-0.5">umpan tersambung</div>
+              </div>
+              <div>
+                <div class="stat-num text-2xl text-bone">68<span class="text-base">%</span></div>
+                <div class="data-label text-[0.58rem] text-muted mt-0.5">penguasaan bola</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- scroll cue -->
+      <div class="absolute bottom-6 left-1/2 -translate-x-1/2 hidden md:flex flex-col items-center gap-2">
+        <span class="data-label text-[0.6rem] text-muted">Gulir</span>
+        <span class="h-8 w-px bg-gradient-to-b from-gold/60 to-transparent"></span>
+      </div>
+    </section>
+
+    <!-- ============ MARQUEE ============ -->
+    <div class="border-y border-bone/10 py-5 overflow-hidden bg-char/30">
+      <div class="marquee-track" aria-hidden="true">
+        <span class="marquee-item">Bedah Taktik</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Angka Yang Jujur</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Sejarah Formasi</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Nalar Di Atas Emosi</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Bedah Taktik</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Angka Yang Jujur</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Sejarah Formasi</span><span class="marquee-item"><span class="fill">✦</span></span>
+        <span class="marquee-item">Nalar Di Atas Emosi</span><span class="marquee-item"><span class="fill">✦</span></span>
+      </div>
+    </div>
+
+    <!-- ============ STATS ============ -->
+    <section class="max-w-7xl mx-auto px-[var(--space)] py-20 grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-6 reveal">
+      <div class="border-l border-gold/40 pl-5">
+        <div class="stat-num text-5xl md:text-6xl gradient-gold">320<span class="text-3xl">+</span></div>
+        <div class="data-label text-[0.66rem] text-muted mt-2">Analisis taktik terbit</div>
+      </div>
+      <div class="border-l border-bone/15 pl-5">
+        <div class="stat-num text-5xl md:text-6xl text-bone">72</div>
+        <div class="data-label text-[0.66rem] text-muted mt-2">Tahun sejarah dibedah</div>
+      </div>
+      <div class="border-l border-bone/15 pl-5">
+        <div class="stat-num text-5xl md:text-6xl text-bone">47</div>
+        <div class="data-label text-[0.66rem] text-muted mt-2">Formasi diurai tuntas</div>
+      </div>
+      <div class="border-l border-bone/15 pl-5">
+        <div class="stat-num text-5xl md:text-6xl text-bone">12<span class="text-3xl">rb</span></div>
+        <div class="data-label text-[0.66rem] text-muted mt-2">Penikmat nalar tiap pekan</div>
+      </div>
+    </section>
+
+    <!-- ============ PILLARS (the tagline triad) ============ -->
+    <section id="laga" class="max-w-7xl mx-auto px-[var(--space)] py-16 md:py-24">
+      <div class="max-w-2xl mb-14 reveal">
+        <span class="eyebrow">Tiga cara kami membedah</span>
+        <h2 class="display text-[clamp(2.4rem,6vw,4.2rem)] mt-4">
+          Laga, logika,<br /><span class="gradient-gold">lintas era.</span>
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+        <!-- Laga -->
+        <article class="card p-8 reveal">
+          <div class="flex items-center justify-between mb-8">
+            <span class="pillar-index">/ LAGA</span>
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#F6B70E" stroke-width="1.5"><circle cx="16" cy="16" r="12"/><path d="M16 4l4 5-4 4-4-4z" fill="#F6B70E" stroke="none"/><path d="M6 12l5 3-2 6-5-1zM26 12l-5 3 2 6 5-1z" fill="#F6B70E" stroke="none" opacity="0.6"/></svg>
+          </div>
+          <h3 class="display text-3xl mb-3">Bedah pertandingan</h3>
+          <p class="text-bone/65 leading-relaxed">
+            Ulasan babak per babak: momen kunci, perubahan taktik di menit 60, dan satu kartu yang
+            diam-diam mengubah arah laga. Kami tunjukkan titik baliknya.
+          </p>
+        </article>
+
+        <!-- Logika -->
+        <article class="card p-8 reveal">
+          <div class="flex items-center justify-between mb-8">
+            <span class="pillar-index">/ LOGIKA</span>
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#F6B70E" stroke-width="1.5"><path d="M4 26h24"/><rect x="6" y="16" width="4" height="10" fill="#F6B70E" stroke="none"/><rect x="14" y="10" width="4" height="16" fill="#F6B70E" stroke="none" opacity="0.75"/><rect x="22" y="6" width="4" height="20" fill="#F6B70E" stroke="none" opacity="0.5"/></svg>
+          </div>
+          <h3 class="display text-3xl mb-3">Angka yang jujur</h3>
+          <p class="text-bone/65 leading-relaxed">
+            xG, jaringan umpan, dan penguasaan ruang. Data dipakai untuk menjelaskan permainan —
+            bukan buat menutupi argumen yang lemah. Konteks selalu ikut.
+          </p>
+        </article>
+
+        <!-- Lintas Era -->
+        <article class="card p-8 reveal">
+          <div class="flex items-center justify-between mb-8">
+            <span class="pillar-index">/ LINTAS ERA</span>
+            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#F6B70E" stroke-width="1.5"><path d="M4 16h24"/><circle cx="8" cy="16" r="2.5" fill="#F6B70E" stroke="none"/><circle cx="16" cy="16" r="2.5" fill="#F6B70E" stroke="none" opacity="0.75"/><circle cx="24" cy="16" r="2.5" fill="#F6B70E" stroke="none" opacity="0.5"/><path d="M8 16V8M24 16v8"/></svg>
+          </div>
+          <h3 class="display text-3xl mb-3">Benang merah sejarah</h3>
+          <p class="text-bone/65 leading-relaxed">
+            Dari catenaccio ke build-up modern, ide taktik itu diwariskan, bukan lahir tiba-tiba.
+            Kami tarik garisnya biar kamu paham dari mana asalnya.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ FEATURED ANALYSES ============ -->
+    <section id="pilihan" class="max-w-7xl mx-auto px-[var(--space)] py-16 md:py-24">
+      <div class="flex flex-wrap items-end justify-between gap-6 mb-12 reveal">
+        <div>
+          <span class="eyebrow">Pilihan redaksi</span>
+          <h2 class="display text-[clamp(2.2rem,5vw,3.6rem)] mt-4">Analisis terbaru</h2>
+        </div>
+        <a href="#" class="btn btn-ghost">Semua analisis</a>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+        <!-- Card 1 -->
+        <a href="#" class="card group overflow-hidden reveal block">
+          <div class="relative overflow-hidden">
+            <img src="https://placehold.co/600x400/141416/F6B70E/png?text=Bedah+Taktik" alt="Ilustrasi analisis taktik" class="w-full aspect-[3/2] object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div class="absolute inset-0" style="background:linear-gradient(to top, rgba(10,10,11,0.85), transparent 60%); mix-blend-mode:multiply;"></div>
+            <span class="absolute top-4 left-4 data-label text-[0.6rem] text-ink bg-gold px-2.5 py-1 rounded-sm">Taktik</span>
+          </div>
+          <div class="p-7">
+            <div class="data-label text-[0.6rem] text-muted mb-3">14 Jul 2026 · 8 menit baca</div>
+            <h3 class="font-body font-600 text-xl leading-snug mb-2 group-hover:text-gold transition-colors duration-300">Kenapa pressing tinggi runtuh di 20 menit terakhir</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Membaca kelelahan lewat jarak antar-lini dan turunnya intensitas dueling.</p>
+          </div>
+        </a>
+
+        <!-- Card 2 -->
+        <a href="#" class="card group overflow-hidden reveal block">
+          <div class="relative overflow-hidden">
+            <img src="https://placehold.co/600x400/141416/F4F2ED/png?text=Angka+xG" alt="Ilustrasi analisis data" class="w-full aspect-[3/2] object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div class="absolute inset-0" style="background:linear-gradient(to top, rgba(10,10,11,0.85), transparent 60%); mix-blend-mode:multiply;"></div>
+            <span class="absolute top-4 left-4 data-label text-[0.6rem] text-ink bg-gold px-2.5 py-1 rounded-sm">Data</span>
+          </div>
+          <div class="p-7">
+            <div class="data-label text-[0.6rem] text-muted mb-3">11 Jul 2026 · 6 menit baca</div>
+            <h3 class="font-body font-600 text-xl leading-snug mb-2 group-hover:text-gold transition-colors duration-300">xG bilang mereka layak menang. Lapangan bilang lain.</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Saat kualitas peluang dan hasil akhir berpisah jalan — dan apa artinya.</p>
+          </div>
+        </a>
+
+        <!-- Card 3 -->
+        <a href="#" class="card group overflow-hidden reveal block">
+          <div class="relative overflow-hidden">
+            <img src="https://placehold.co/600x400/141416/F6B70E/png?text=Lintas+Era" alt="Ilustrasi analisis sejarah" class="w-full aspect-[3/2] object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div class="absolute inset-0" style="background:linear-gradient(to top, rgba(10,10,11,0.85), transparent 60%); mix-blend-mode:multiply;"></div>
+            <span class="absolute top-4 left-4 data-label text-[0.6rem] text-ink bg-gold px-2.5 py-1 rounded-sm">Sejarah</span>
+          </div>
+          <div class="p-7">
+            <div class="data-label text-[0.6rem] text-muted mb-3">7 Jul 2026 · 11 menit baca</div>
+            <h3 class="font-body font-600 text-xl leading-snug mb-2 group-hover:text-gold transition-colors duration-300">Garis lurus dari Cruyff ke false nine hari ini</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Bagaimana satu ide 1974 terus menjelma jadi peran-peran baru di lapangan.</p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============ ERAS TIMELINE ============ -->
+    <section id="era" class="py-16 md:py-24 border-y border-bone/10 bg-char/20">
+      <div class="max-w-7xl mx-auto px-[var(--space)]">
+        <div class="max-w-2xl mb-12 reveal">
+          <span class="eyebrow">Lintas Era</span>
+          <h2 class="display text-[clamp(2.2rem,5vw,3.6rem)] mt-4">Taktik itu diwariskan.</h2>
+          <p class="text-bone/60 mt-4 max-w-lg">Geser garis waktunya. Tiap era menjawab masalah dari era sebelumnya — begitu sepak bola terus berpikir ulang.</p>
+        </div>
+
+        <div class="era-track reveal">
+          <!-- era items -->
+          <div class="era-card min-w-[260px] card p-7">
+            <div class="stat-num text-4xl gold-text mb-4">1974</div>
+            <h3 class="display text-2xl mb-2">Total Football</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Setiap pemain bisa mengisi setiap ruang. Belanda mengubah posisi jadi cair.</p>
+          </div>
+          <div class="era-card min-w-[260px] card p-7">
+            <div class="stat-num text-4xl text-bone/80 mb-4">1987</div>
+            <h3 class="display text-2xl mb-2">Pressing Sacchi</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Milan menekan serempak, memampatkan lapangan jadi 25 meter yang mencekik.</p>
+          </div>
+          <div class="era-card min-w-[260px] card p-7">
+            <div class="stat-num text-4xl text-bone/80 mb-4">2008</div>
+            <h3 class="display text-2xl mb-2">Tiki-taka</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Barcelona menjadikan penguasaan bola sebagai bentuk pertahanan itu sendiri.</p>
+          </div>
+          <div class="era-card min-w-[260px] card p-7">
+            <div class="stat-num text-4xl text-bone/80 mb-4">2013</div>
+            <h3 class="display text-2xl mb-2">Gegenpressing</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Klopp memburu bola lima detik setelah hilang. Transisi jadi senjata utama.</p>
+          </div>
+          <div class="era-card min-w-[260px] card p-7 border-gold/40">
+            <div class="stat-num text-4xl gold-text mb-4">2024→</div>
+            <h3 class="display text-2xl mb-2">Relationism</h3>
+            <p class="text-bone/55 text-sm leading-relaxed">Dari posisi ke relasi: pemain saling merespons, bukan sekadar isi peta.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUBSCRIBE ============ -->
+    <section id="langganan" class="max-w-7xl mx-auto px-[var(--space)] py-16 md:py-20">
+      <div class="relative overflow-hidden rounded-xl border border-gold/25 bg-gradient-to-br from-char to-ink p-8 md:p-16 reveal">
+        <div class="absolute -top-24 -right-16 h-72 w-72 rounded-full bg-gold/15 blur-3xl" aria-hidden="true"></div>
+        <div class="relative grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
+          <div>
+            <span class="eyebrow">Satu email tiap Jumat</span>
+            <h2 class="display text-[clamp(2.2rem,5vw,3.8rem)] mt-4 mb-4">
+              Satu analisis mendalam,<br /><span class="gradient-gold">langsung ke inbox.</span>
+            </h2>
+            <p class="text-bone/65 max-w-md">Tanpa clickbait, tanpa spam. Cuma satu bedah laga atau taktik yang benar-benar layak kamu baca pekan itu.</p>
+          </div>
+
+          <form class="w-full" onsubmit="event.preventDefault(); this.reset(); document.getElementById('sub-msg').classList.remove('hidden');">
+            <label for="email" class="data-label text-[0.62rem] text-muted block mb-3">Alamat email</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input id="email" type="email" required placeholder="kamu@email.com" class="field flex-1 rounded-sm px-4 py-3.5 font-body text-sm" />
+              <button type="submit" class="btn btn-primary justify-center">Langganan gratis</button>
+            </div>
+            <p id="sub-msg" class="hidden data-label text-[0.62rem] text-gold mt-3">✓ Sip! Cek inbox buat konfirmasi.</p>
+            <p class="text-bone/40 text-xs mt-3 leading-relaxed">Berhenti kapan saja dengan sekali klik. Kami jaga email kamu.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="border-t border-bone/10">
+      <div class="max-w-7xl mx-auto px-[var(--space)] py-14 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <a href="#top" class="flex items-center gap-3 mb-4">
+            <img src="brand_assets/nalarbola_logo.png" alt="NalarBola" width="40" height="40" class="h-10 w-10 rounded-full object-cover ring-1 ring-gold/40" />
+            <span class="display text-xl">Nalar<span class="gold-text">Bola</span></span>
+          </a>
+          <p class="text-bone/50 text-sm max-w-xs leading-relaxed">Membedah sepak bola dengan nalar — laga, logika, lintas era.</p>
+        </div>
+        <div>
+          <h4 class="data-label text-[0.62rem] text-muted mb-4">Jelajahi</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#laga" class="nav-link">Analisis</a></li>
+            <li><a href="#era" class="nav-link">Lintas Era</a></li>
+            <li><a href="#pilihan" class="nav-link">Pilihan Redaksi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="data-label text-[0.62rem] text-muted mb-4">Ikuti</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#" class="nav-link">YouTube</a></li>
+            <li><a href="#" class="nav-link">Instagram</a></li>
+            <li><a href="#" class="nav-link">X / Twitter</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-bone/10">
+        <div class="max-w-7xl mx-auto px-[var(--space)] py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span class="data-label text-[0.6rem] text-muted">© 2026 NalarBola®. Semua hak dilindungi.</span>
+          <span class="data-label text-[0.6rem] text-muted">Dibuat untuk yang mikir sebelum teriak.</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // Header background on scroll
+    const header = document.getElementById('site-header');
+    const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Reveal on scroll
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  </script>
+</body>
+</html>
